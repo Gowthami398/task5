@@ -1,0 +1,366 @@
+import tkinter as tk
+from tkinter import messagebox, ttk
+import random
+import json
+
+class QuizGameApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Quiz Game - My Daily Work")
+        self.root.geometry("700x800")
+        self.root.configure(bg='#2c3e50')
+        self.root.resizable(False, False)
+        
+        # Game state
+        self.current_question = 0
+        self.score = 0
+        self.total_questions = 0
+        self.questions = []
+        self.current_answers = []
+        self.time_left = 30
+        self.timer_running = False
+        
+        # Load questions
+        self.load_questions()
+        
+        self.create_widgets()
+        
+    def load_questions(self):
+        """Load quiz questions"""
+        self.questions = [
+            {
+                "question": "What is the capital of France?",
+                "options": ["London", "Berlin", "Paris", "Madrid"],
+                "correct": 2
+            },
+            {
+                "question": "Which planet is known as the Red Planet?",
+                "options": ["Venus", "Mars", "Jupiter", "Saturn"],
+                "correct": 1
+            },
+            {
+                "question": "What is the largest mammal in the world?",
+                "options": ["African Elephant", "Blue Whale", "Giraffe", "Hippopotamus"],
+                "correct": 1
+            },
+            {
+                "question": "Who painted the Mona Lisa?",
+                "options": ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Michelangelo"],
+                "correct": 2
+            },
+            {
+                "question": "What is the chemical symbol for gold?",
+                "options": ["Ag", "Au", "Fe", "Cu"],
+                "correct": 1
+            },
+            {
+                "question": "Which year did World War II end?",
+                "options": ["1943", "1944", "1945", "1946"],
+                "correct": 2
+            },
+            {
+                "question": "What is the largest ocean on Earth?",
+                "options": ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"],
+                "correct": 3
+            },
+            {
+                "question": "Who wrote 'Romeo and Juliet'?",
+                "options": ["Charles Dickens", "William Shakespeare", "Jane Austen", "Mark Twain"],
+                "correct": 1
+            },
+            {
+                "question": "What is the square root of 144?",
+                "options": ["10", "11", "12", "13"],
+                "correct": 2
+            },
+            {
+                "question": "Which element has the chemical symbol 'O'?",
+                "options": ["Oxygen", "Osmium", "Oganesson", "Osmium"],
+                "correct": 0
+            },
+            {
+                "question": "What is the main component of the Sun?",
+                "options": ["Liquid Lava", "Molten Iron", "Hydrogen Gas", "Solid Rock"],
+                "correct": 2
+            },
+            {
+                "question": "How many sides does a hexagon have?",
+                "options": ["5", "6", "7", "8"],
+                "correct": 1
+            },
+            {
+                "question": "Which country is home to the kangaroo?",
+                "options": ["New Zealand", "South Africa", "Australia", "India"],
+                "correct": 2
+            },
+            {
+                "question": "What is the largest desert in the world?",
+                "options": ["Gobi Desert", "Sahara Desert", "Arabian Desert", "Antarctic Desert"],
+                "correct": 1
+            },
+            {
+                "question": "Who is known as the 'Father of Computers'?",
+                "options": ["Alan Turing", "Charles Babbage", "Bill Gates", "Steve Jobs"],
+                "correct": 1
+            }
+        ]
+        
+    def create_widgets(self):
+        # Title
+        title_label = tk.Label(self.root, text="My Daily Work Quiz Game", 
+                             font=("Arial", 16, "bold"), bg='#2c3e50', fg='white')
+        title_label.pack(pady=20)
+        
+        # Main frame
+        self.main_frame = tk.Frame(self.root, bg='#34495e', relief='raised', bd=3)
+        self.main_frame.pack(pady=20, padx=20, fill='both', expand=True)
+        
+        # Show welcome screen initially
+        self.show_welcome_screen()
+        
+    def show_welcome_screen(self):
+        """Show welcome screen"""
+        # Clear main frame
+        for widget in self.main_frame.winfo_children():
+            widget.destroy()
+            
+        # Welcome message
+        welcome_label = tk.Label(self.main_frame, 
+                               text="🎯 Welcome to the Quiz Game! 🎯", 
+                               font=("Arial", 20, "bold"), bg='#34495e', fg='white')
+        welcome_label.pack(pady=30)
+        
+        # Instructions
+        instructions = tk.Label(self.main_frame, 
+                              text="Test your knowledge with our interactive quiz!\n\n" +
+                                   "• Answer questions within 30 seconds\n" +
+                                   "• Choose the correct option\n" +
+                                   "• Track your score and progress\n" +
+                                   "• Challenge yourself with various topics",
+                              font=("Arial", 12), bg='#34495e', fg='#bdc3c7',
+                              justify='center')
+        instructions.pack(pady=20)
+        
+        # Start button
+        start_button = tk.Button(self.main_frame, text="🚀 Start Quiz", 
+                                command=self.start_quiz,
+                                bg='#27ae60', fg='white', font=("Arial", 14, "bold"),
+                                padx=30, pady=10)
+        start_button.pack(pady=20)
+        
+        # Stats frame
+        stats_frame = tk.Frame(self.main_frame, bg='#34495e')
+        stats_frame.pack(pady=20, fill='x', padx=20)
+        
+        # Previous scores (if any)
+        self.stats_label = tk.Label(stats_frame, 
+                                   text="No previous games played yet.\nStart your first quiz!",
+                                   font=("Arial", 10), bg='#34495e', fg='#95a5a6',
+                                   justify='center')
+        self.stats_label.pack()
+        
+    def start_quiz(self):
+        """Start the quiz game"""
+        # Reset game state
+        self.current_question = 0
+        self.score = 0
+        self.total_questions = len(self.questions)
+        self.time_left = 30
+        self.timer_running = True
+        
+        # Shuffle questions
+        random.shuffle(self.questions)
+        
+        # Show first question
+        self.show_question()
+        
+    def show_question(self):
+        """Display current question"""
+        # Clear main frame
+        for widget in self.main_frame.winfo_children():
+            widget.destroy()
+            
+        if self.current_question >= len(self.questions):
+            self.show_results()
+            return
+            
+        question_data = self.questions[self.current_question]
+        
+        # Question number and timer
+        header_frame = tk.Frame(self.main_frame, bg='#34495e')
+        header_frame.pack(fill='x', pady=10, padx=20)
+        
+        question_num_label = tk.Label(header_frame, 
+                                    text=f"Question {self.current_question + 1} of {self.total_questions}",
+                                    font=("Arial", 12, "bold"), bg='#34495e', fg='white')
+        question_num_label.pack(side='left')
+        
+        self.timer_label = tk.Label(header_frame, 
+                                   text=f"Time: {self.time_left}s",
+                                   font=("Arial", 12, "bold"), bg='#34495e', fg='#e74c3c')
+        self.timer_label.pack(side='right')
+        
+        # Question text
+        question_label = tk.Label(self.main_frame, 
+                                text=question_data["question"],
+                                font=("Arial", 16, "bold"), bg='#34495e', fg='white',
+                                wraplength=600, justify='center')
+        question_label.pack(pady=30, padx=20)
+        
+        # Options frame
+        options_frame = tk.Frame(self.main_frame, bg='#34495e')
+        options_frame.pack(pady=20, padx=20, fill='both', expand=True)
+        
+        # Create option buttons
+        self.option_buttons = []
+        for i, option in enumerate(question_data["options"]):
+            button = tk.Button(options_frame, text=f"{chr(65+i)}. {option}",
+                             font=("Arial", 12), bg='#3498db', fg='white',
+                             relief='raised', bd=2, padx=20, pady=10,
+                             command=lambda x=i: self.select_answer(x))
+            button.pack(fill='x', pady=5)
+            self.option_buttons.append(button)
+            
+        # Score display
+        score_frame = tk.Frame(self.main_frame, bg='#34495e')
+        score_frame.pack(fill='x', pady=10, padx=20)
+        
+        score_label = tk.Label(score_frame, 
+                              text=f"Score: {self.score}/{self.current_question}",
+                              font=("Arial", 12, "bold"), bg='#34495e', fg='#27ae60')
+        score_label.pack()
+        
+        # Start timer
+        self.update_timer()
+        
+    def update_timer(self):
+        """Update the timer"""
+        if self.timer_running and self.time_left > 0:
+            self.time_left -= 1
+            self.timer_label.config(text=f"Time: {self.time_left}s")
+            
+            # Change color based on time remaining
+            if self.time_left <= 10:
+                self.timer_label.config(fg='#e74c3c')
+            elif self.time_left <= 20:
+                self.timer_label.config(fg='#f39c12')
+            else:
+                self.timer_label.config(fg='#27ae60')
+                
+            self.root.after(1000, self.update_timer)
+        elif self.time_left <= 0:
+            # Time's up
+            self.timer_running = False
+            messagebox.showinfo("Time's Up!", "Time's up! Moving to next question.")
+            self.next_question()
+            
+    def select_answer(self, selected_option):
+        """Handle answer selection"""
+        self.timer_running = False
+        
+        question_data = self.questions[self.current_question]
+        correct_answer = question_data["correct"]
+        
+        # Disable all buttons
+        for button in self.option_buttons:
+            button.config(state='disabled')
+            
+        # Highlight correct and selected answers
+        for i, button in enumerate(self.option_buttons):
+            if i == correct_answer:
+                button.config(bg='#27ae60', text=f"{chr(65+i)}. {question_data['options'][i]} ✓")
+            elif i == selected_option and i != correct_answer:
+                button.config(bg='#e74c3c', text=f"{chr(65+i)}. {question_data['options'][i]} ✗")
+                
+        # Update score
+        if selected_option == correct_answer:
+            self.score += 1
+            messagebox.showinfo("Correct!", "Great job! That's the correct answer!")
+        else:
+            messagebox.showinfo("Incorrect!", f"Sorry! The correct answer was: {chr(65+correct_answer)}. {question_data['options'][correct_answer]}")
+            
+        # Wait a moment then move to next question
+        self.root.after(2000, self.next_question)
+        
+    def next_question(self):
+        """Move to next question"""
+        self.current_question += 1
+        self.time_left = 30
+        self.timer_running = True
+        self.show_question()
+        
+    def show_results(self):
+        """Show quiz results"""
+        self.timer_running = False
+        
+        # Clear main frame
+        for widget in self.main_frame.winfo_children():
+            widget.destroy()
+            
+        # Results header
+        results_label = tk.Label(self.main_frame, 
+                               text="🎉 Quiz Complete! 🎉",
+                               font=("Arial", 20, "bold"), bg='#34495e', fg='white')
+        results_label.pack(pady=30)
+        
+        # Score display
+        percentage = (self.score / self.total_questions) * 100
+        
+        score_text = f"Your Score: {self.score}/{self.total_questions}\n"
+        score_text += f"Percentage: {percentage:.1f}%\n\n"
+        
+        # Performance message
+        if percentage >= 90:
+            score_text += "🏆 Excellent! Outstanding performance!"
+        elif percentage >= 80:
+            score_text += "🥇 Great job! You're doing very well!"
+        elif percentage >= 70:
+            score_text += "�� Good work! Keep it up!"
+        elif percentage >= 60:
+            score_text += "🥉 Not bad! Room for improvement."
+        else:
+            score_text += "📚 Keep studying! Practice makes perfect!"
+            
+        score_label = tk.Label(self.main_frame, text=score_text,
+                              font=("Arial", 14), bg='#34495e', fg='white',
+                              justify='center')
+        score_label.pack(pady=20)
+        
+        # Buttons frame
+        buttons_frame = tk.Frame(self.main_frame, bg='#34495e')
+        buttons_frame.pack(pady=20)
+        
+        # Play again button
+        play_again_button = tk.Button(buttons_frame, text="🔄 Play Again", 
+                                     command=self.start_quiz,
+                                     bg='#3498db', fg='white', font=("Arial", 12, "bold"),
+                                     padx=20, pady=5)
+        play_again_button.pack(side='left', padx=10)
+        
+        # Share score button
+        share_button = tk.Button(buttons_frame, text="📤 Share Score", 
+                                command=self.share_score,
+                                bg='#e67e22', fg='white', font=("Arial", 12, "bold"),
+                                padx=20, pady=5)
+        share_button.pack(side='left', padx=10)
+        
+        # Back to menu button
+        menu_button = tk.Button(buttons_frame, text="🏠 Back to Menu", 
+                               command=self.show_welcome_screen,
+                               bg='#95a5a6', fg='white', font=("Arial", 12, "bold"),
+                               padx=20, pady=5)
+        menu_button.pack(side='left', padx=10)
+        
+    def share_score(self):
+        """Share score (placeholder function)"""
+        percentage = (self.score / self.total_questions) * 100
+        share_text = f"I scored {self.score}/{self.total_questions} ({percentage:.1f}%) on the Quiz Game!"
+        messagebox.showinfo("Share Score", f"Share this message:\n\n{share_text}")
+
+def main():
+    root = tk.Tk()
+    app = QuizGameApp(root)
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()
